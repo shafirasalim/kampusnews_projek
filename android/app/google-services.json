@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "332319696548",
+    "project_id": "kampusnews-8222b",
+    "storage_bucket": "kampusnews-8222b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:332319696548:android:e0da79267a85d230d06831",
+        "android_client_info": {
+          "package_name": "com.example.projek_mediakampus"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAYOsCxKVT2Gnnka94i5xT1fpb0JKg3G1o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
