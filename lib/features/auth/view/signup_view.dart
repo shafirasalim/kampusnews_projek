@@ -1,10 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../viewmodel/auth_viewmodel.dart';
 
 class SignupView extends StatelessWidget {
   const SignupView({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthViewModel>();
+
+    final usernameController = TextEditingController();
+    final nameController = TextEditingController();
+    final nimController = TextEditingController();
+    final emailController = TextEditingController();
+    final passwordController = TextEditingController();
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -21,11 +31,15 @@ class SignupView extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              _input('Username'),
-              _input('Full name'),
-              _input('Nomor induk mahasiswa'),
-              _input('Email'),
-              _input('Password', isPassword: true),
+              _input('Username', controller: usernameController),
+              _input('Full name', controller: nameController),
+              _input('Nomor induk mahasiswa', controller: nimController),
+              _input('Email', controller: emailController),
+              _input(
+                'Password',
+                controller: passwordController,
+                isPassword: true,
+              ),
 
               const SizedBox(height: 20),
 
@@ -33,8 +47,28 @@ class SignupView extends StatelessWidget {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: () {},
-                  child: const Text('Daftar'),
+                  onPressed: auth.isLoading
+                      ? null
+                      : () async {
+                        final error = await auth.registerWithProfile(
+                          email: emailController.text,
+                          password: passwordController.text,
+                          fullName: nameController.text,
+                          nim: nimController.text,
+                        );
+                          if (!context.mounted) return;
+
+                          if (error == null) {
+                            Navigator.pop(context);
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(error)),
+                            );
+                          }
+                        },
+                  child: auth.isLoading
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text('Daftar'),
                 ),
               ),
 
@@ -54,14 +88,21 @@ class SignupView extends StatelessWidget {
     );
   }
 
-  Widget _input(String hint, {bool isPassword = false}) {
+  Widget _input(
+    String hint, {
+    bool isPassword = false,
+    required TextEditingController controller,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextField(
+        controller: controller,
         obscureText: isPassword,
         decoration: InputDecoration(
           hintText: hint,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
         ),
       ),
     );

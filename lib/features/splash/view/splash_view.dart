@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../auth/view/login_view.dart';
+import 'package:provider/provider.dart';
 import '../viewmodel/splash_viewmodel.dart';
+import '../../../core/navigation/main_navigation.dart';
+import '../../auth/viewmodel/auth_viewmodel.dart';
 
 class SplashView extends StatefulWidget {
   const SplashView({super.key});
@@ -10,27 +12,51 @@ class SplashView extends StatefulWidget {
 }
 
 class _SplashViewState extends State<SplashView> {
-  final vm = SplashViewModel();
+  final SplashViewModel vm = SplashViewModel();
 
   @override
-  void initState() {
-    super.initState();
-    vm.wait().then((_) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginView()),
-      );
-    });
-  }
+void initState() {
+  super.initState();
+
+  final auth = context.read<AuthViewModel>();
+
+  Future.microtask(() async {
+    await vm.wait();
+    await auth.initAuth();
+
+    if (!mounted) return;
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const MainNavigationView(),
+      ),
+    );
+  });
+}
+
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       backgroundColor: Colors.white,
       body: Center(
-        child: Image(
-          image: AssetImage('assets/images/logotubes.png'),
-          width: 220,
+        child: AnimatedBuilder(
+          animation: vm,
+          builder: (_, _) {
+            return Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Image(
+                  image: AssetImage('assets/images/logotubes.png'),
+                  width: 220,
+                ),
+                const SizedBox(height: 24),
+                if (vm.isLoading)
+                  const CircularProgressIndicator(),
+              ],
+            );
+          },
         ),
       ),
     );
