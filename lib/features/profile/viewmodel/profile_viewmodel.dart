@@ -13,6 +13,7 @@ class ProfileViewModel extends ChangeNotifier {
   // =====================
   final usernameController = TextEditingController();
   final fullNameController = TextEditingController();
+  final nimController = TextEditingController();
   final phoneController = TextEditingController();
   final bioController = TextEditingController();
   final websiteController = TextEditingController();
@@ -22,6 +23,7 @@ class ProfileViewModel extends ChangeNotifier {
   // =====================
   bool isLoading = false;
   String? photoUrl;
+  bool _profileLoaded = false;
 
   // =====================
   // FIREBASE
@@ -46,24 +48,51 @@ class ProfileViewModel extends ChangeNotifier {
   String get websiteText => websiteController.text;
 
   // =====================
-  // LOAD PROFILE
+  // RESET PROFILE STATE
+  // =====================
+  void resetProfile() {
+    _profileLoaded = false;
+    usernameController.clear();
+    fullNameController.clear();
+    nimController.clear();
+    phoneController.clear();
+    bioController.clear();
+    websiteController.clear();
+    photoUrl = null;
+    isLoading = false;
+    notifyListeners();
+  }
+
+  // =====================
+  // LOAD PROFILE (SAFE)
   // =====================
   Future<void> loadProfile() async {
+    if (_profileLoaded) return;
+    _profileLoaded = true;
+
     isLoading = true;
     notifyListeners();
 
     try {
-      final doc =
-          await _firestore.collection('users').doc(uid).get();
+      final user = _auth.currentUser;
+      if (user == null) {
+        resetProfile();
+        return;
+      }
+
+      final doc = await _firestore.collection('users').doc(uid).get();
       final data = doc.data();
 
       if (data != null) {
         usernameController.text = data['username'] ?? '';
         fullNameController.text = data['fullName'] ?? '';
+        nimController.text = data['nim'] ?? '';
         phoneController.text = data['phone'] ?? '';
         bioController.text = data['bio'] ?? '';
         websiteController.text = data['website'] ?? '';
-        photoUrl = data['photoUrl'];
+        photoUrl = data['photoUrl'] ?? '';
+      } else {
+        resetProfile();
       }
     } catch (e) {
       debugPrint('Load profile error: $e');
@@ -81,15 +110,19 @@ class ProfileViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _firestore.collection('users').doc(uid).set({
-        'username': usernameController.text.trim(),
-        'fullName': fullNameController.text.trim(),
-        'phone': phoneController.text.trim(),
-        'bio': bioController.text.trim(),
-        'website': websiteController.text.trim(),
-        'photoUrl': photoUrl,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      await _firestore.collection('users').doc(uid).set(
+        {
+          'username': usernameController.text.trim(),
+          'fullName': fullNameController.text.trim(),
+          'nim': nimController.text.trim(),
+          'phone': phoneController.text.trim(),
+          'bio': bioController.text.trim(),
+          'website': websiteController.text.trim(),
+          'photoUrl': photoUrl,
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
     } catch (e) {
       debugPrint('Save profile error: $e');
     }
@@ -135,10 +168,13 @@ class ProfileViewModel extends ChangeNotifier {
 
       photoUrl = responseData['secure_url'];
 
-      await _firestore.collection('users').doc(uid).set({
-        'photoUrl': photoUrl,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      await _firestore.collection('users').doc(uid).set(
+        {
+          'photoUrl': photoUrl,
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
     } catch (e) {
       debugPrint('Upload photo error: $e');
     }
@@ -154,6 +190,7 @@ class ProfileViewModel extends ChangeNotifier {
   void dispose() {
     usernameController.dispose();
     fullNameController.dispose();
+    nimController.dispose();
     phoneController.dispose();
     bioController.dispose();
     websiteController.dispose();

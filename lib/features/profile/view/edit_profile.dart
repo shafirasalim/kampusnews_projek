@@ -18,7 +18,10 @@ class EditProfileView extends StatelessWidget {
           icon: const Icon(Icons.close, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Edit Profile', style: TextStyle(color: Colors.black)),
+        title: const Text(
+          'Edit Profile',
+          style: TextStyle(color: Colors.black),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.check, color: Colors.blue),
@@ -52,16 +55,22 @@ class EditProfileView extends StatelessWidget {
                                   fit: BoxFit.cover,
                                 ),
                               )
-                            : const Icon(Icons.person,
-                                color: Colors.white, size: 40),
+                            : const Icon(
+                                Icons.person,
+                                color: Colors.white,
+                                size: 40,
+                              ),
                       ),
                       GestureDetector(
                         onTap: vm.pickProfileImage,
                         child: const CircleAvatar(
                           radius: 14,
                           backgroundColor: Colors.blue,
-                          child: Icon(Icons.camera_alt,
-                              color: Colors.white, size: 16),
+                          child: Icon(
+                            Icons.camera_alt,
+                            color: Colors.white,
+                            size: 16,
+                          ),
                         ),
                       ),
                     ],
@@ -71,7 +80,13 @@ class EditProfileView extends StatelessWidget {
 
                   _field('Username', vm.usernameController),
                   _field('Full Name', vm.fullNameController),
-                  _field('Email Address', null, hint: vm.email, enabled: false),
+                  _field('NIM', vm.nimController),
+                  _field(
+                    'Email Address',
+                    null,
+                    hint: vm.email,
+                    enabled: false,
+                  ),
                   _field('Phone Number', vm.phoneController),
                   _field('Bio', vm.bioController, maxLines: 3),
                   _field('Website', vm.websiteController),

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../viewmodel/splash_viewmodel.dart';
 import '../../../core/navigation/main_navigation.dart';
-import '../../auth/viewmodel/auth_viewmodel.dart';
 
 class SplashView extends StatefulWidget {
   const SplashView({super.key});
@@ -12,51 +12,44 @@ class SplashView extends StatefulWidget {
 }
 
 class _SplashViewState extends State<SplashView> {
-  final SplashViewModel vm = SplashViewModel();
-
   @override
-void initState() {
-  super.initState();
+  void initState() {
+    super.initState();
 
-  final auth = context.read<AuthViewModel>();
+    Future.microtask(() async {
+      final splashVm = context.read<SplashViewModel>();
 
-  Future.microtask(() async {
-    await vm.wait();
-    await auth.initAuth();
+      await splashVm.wait();
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const MainNavigationView(),
-      ),
-    );
-  });
-}
-
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const MainNavigationView(),
+        ),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final vm = context.watch<SplashViewModel>();
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: Center(
-        child: AnimatedBuilder(
-          animation: vm,
-          builder: (_, _) {
-            return Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Image(
-                  image: AssetImage('assets/images/logotubes.png'),
-                  width: 220,
-                ),
-                const SizedBox(height: 24),
-                if (vm.isLoading)
-                  const CircularProgressIndicator(),
-              ],
-            );
-          },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Image(
+              image: AssetImage('assets/images/logotubes.png'),
+              width: 220,
+            ),
+            const SizedBox(height: 24),
+            if (vm.isLoading)
+              const CircularProgressIndicator(),
+          ],
         ),
       ),
     );

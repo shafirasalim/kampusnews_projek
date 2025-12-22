@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../viewmodel/auth_viewmodel.dart';
+import '../../profile/viewmodel/profile_viewmodel.dart';
 
 class SignupView extends StatelessWidget {
   const SignupView({super.key});
@@ -9,7 +11,6 @@ class SignupView extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthViewModel>();
 
-    final usernameController = TextEditingController();
     final nameController = TextEditingController();
     final nimController = TextEditingController();
     final emailController = TextEditingController();
@@ -31,9 +32,8 @@ class SignupView extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              _input('Username', controller: usernameController),
               _input('Full name', controller: nameController),
-              _input('Nomor induk mahasiswa', controller: nimController),
+              _input('Nomor Induk Mahasiswa', controller: nimController),
               _input('Email', controller: emailController),
               _input(
                 'Password',
@@ -50,15 +50,22 @@ class SignupView extends StatelessWidget {
                   onPressed: auth.isLoading
                       ? null
                       : () async {
-                        final error = await auth.registerWithProfile(
-                          email: emailController.text,
-                          password: passwordController.text,
-                          fullName: nameController.text,
-                          nim: nimController.text,
-                        );
+                          final error =
+                              await auth.registerWithProfile(
+                            email: emailController.text.trim(),
+                            password: passwordController.text,
+                            fullName: nameController.text.trim(),
+                            nim: nimController.text.trim(),
+                          );
+
                           if (!context.mounted) return;
 
                           if (error == null) {
+                            // RESET PROFILE STATE AGAR LOAD ULANG
+                            context
+                                .read<ProfileViewModel>()
+                                .resetProfile();
+
                             Navigator.pop(context);
                           } else {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -67,7 +74,9 @@ class SignupView extends StatelessWidget {
                           }
                         },
                   child: auth.isLoading
-                      ? const CircularProgressIndicator(color: Colors.white)
+                      ? const CircularProgressIndicator(
+                          color: Colors.white,
+                        )
                       : const Text('Daftar'),
                 ),
               ),

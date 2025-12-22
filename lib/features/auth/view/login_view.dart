@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../viewmodel/auth_viewmodel.dart';
 import 'forgot_password_view.dart';
 
@@ -39,7 +40,6 @@ class LoginView extends StatelessWidget {
               ),
 
               const SizedBox(height: 32),
-              
 
               _label('Email'),
               TextField(
@@ -78,7 +78,7 @@ class LoginView extends StatelessWidget {
                     );
                   },
                   child: const Text(
-                    'Lupa Password?',
+                    'Forgot Password?',
                     style: TextStyle(
                       color: Colors.blue,
                       fontSize: 13,
@@ -115,7 +115,6 @@ class LoginView extends StatelessWidget {
                           if (!context.mounted) return;
 
                           if (error == null) {
-                            
                             Navigator.pop(context);
                           } else {
                             ScaffoldMessenger.of(context).showSnackBar(

@@ -7,6 +7,10 @@ import '../../auth/view/signup_view.dart';
 import '../../auth/viewmodel/auth_viewmodel.dart';
 import '../viewmodel/profile_viewmodel.dart';
 import 'edit_profile.dart';
+import '../../history/view/reading_history_view.dart';
+import '../../saved/view/saved_news_view.dart';
+
+
 
 class ProfileView extends StatefulWidget {
   const ProfileView({super.key});
@@ -16,25 +20,31 @@ class ProfileView extends StatefulWidget {
 }
 
 class _ProfileViewState extends State<ProfileView> {
-  bool _profileLoaded = false;
-
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
+  void initState() {
+    super.initState();
 
-    final auth = context.read<AuthViewModel>();
-    final profileVm = context.read<ProfileViewModel>();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final auth = context.read<AuthViewModel>();
+      final profileVm = context.read<ProfileViewModel>();
 
-    if (auth.isLoggedIn && !_profileLoaded) {
-      _profileLoaded = true;
-      profileVm.loadProfile();
-    }
+      if (auth.isLoggedIn) {
+        profileVm.loadProfile();
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthViewModel>();
     final profileVm = context.watch<ProfileViewModel>();
+
+    // 🔐 AMAN: trigger ulang saat login berubah ke logged in
+    if (auth.isLoggedIn && !profileVm.isLoading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        profileVm.loadProfile();
+      });
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -53,7 +63,7 @@ class _ProfileViewState extends State<ProfileView> {
                   const SizedBox(height: 24),
 
                   auth.isLoggedIn
-                      ? _profileLoggedIn(auth, profileVm)
+                      ? _profileLoggedIn(profileVm)
                       : _profileGuest(context),
 
                   if (auth.isLoggedIn) ...[
@@ -73,10 +83,7 @@ class _ProfileViewState extends State<ProfileView> {
   // =========================
   // PROFILE LOGIN
   // =========================
-  Widget _profileLoggedIn(
-    AuthViewModel auth,
-    ProfileViewModel profileVm,
-  ) {
+  Widget _profileLoggedIn(ProfileViewModel profileVm) {
     return Column(
       children: [
         CircleAvatar(
@@ -109,7 +116,7 @@ class _ProfileViewState extends State<ProfileView> {
         const SizedBox(height: 12),
 
         Text(
-          auth.fullName ?? '',
+          profileVm.fullNameController.text,
           style: const TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 16,
@@ -119,7 +126,7 @@ class _ProfileViewState extends State<ProfileView> {
         const SizedBox(height: 4),
 
         Text(
-          'NIM. ${auth.nim ?? ''}',
+          'NIM. ${profileVm.nimController.text}',
           style: const TextStyle(fontSize: 12),
         ),
 
@@ -215,7 +222,7 @@ class _ProfileViewState extends State<ProfileView> {
               MaterialPageRoute(builder: (_) => const LoginView()),
             );
           },
-          child: const Text('MASUK'),
+          child: const Text('LOGIN'),
         ),
         const SizedBox(height: 8),
         GestureDetector(
@@ -226,7 +233,7 @@ class _ProfileViewState extends State<ProfileView> {
             );
           },
           child: const Text(
-            'Tidak memiliki akun? Daftar',
+            'Don\'t have an account? Sign Up',
             style: TextStyle(color: Colors.blue),
           ),
         ),
@@ -242,18 +249,38 @@ class _ProfileViewState extends State<ProfileView> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: [
-          _menuItem(Icons.bookmark, 'Berita Tersimpan'),
-          _menuItem(Icons.history, 'Riwayat Baca'),
+          _menuItem(
+            Icons.bookmark, 
+            'Saved News',
+              onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SavedNewsView()),
+              );
+            },
+            ),
+          _menuItem(
+            Icons.history, 
+            'Reading History',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const ReadingHistoryView(),
+                ),
+              );
+            },
+            ),
           _menuItem(
             Icons.settings,
-            'Bantuan & Dukungan',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SupportView()),
-                );
-              },
-            ),
+            'Help & Support',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SupportView()),
+              );
+            },
+          ),
           if (auth.isLoggedIn)
             _menuItem(
               Icons.logout,
@@ -261,6 +288,7 @@ class _ProfileViewState extends State<ProfileView> {
               textColor: Colors.red,
               onTap: () async {
                 await auth.logout();
+                context.read<ProfileViewModel>().resetProfile();
               },
             ),
         ],

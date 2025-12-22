@@ -7,7 +7,7 @@ class SupportView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Bantuan & Dukungan'),
+        title: const Text('Help & Support'),
         backgroundColor: Colors.blue,
       ),
       body: ListView(

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:projek_mediakampus/features/profile/viewmodel/profile_viewmodel.dart';
 import 'package:provider/provider.dart';
+
 import 'firebase_options.dart';
 import 'features/splash/view/splash_view.dart';
+import 'features/splash/viewmodel/splash_viewmodel.dart';
 import 'features/auth/viewmodel/auth_viewmodel.dart';
-
+import 'features/profile/viewmodel/profile_viewmodel.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,13 +24,15 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(
-          create: (_) => AuthViewModel(),
+        ChangeNotifierProvider<AuthViewModel>(
+          create: (_) => AuthViewModel()..initAuth(),
         ),
-        ChangeNotifierProvider(
+        ChangeNotifierProvider<ProfileViewModel>(
           create: (_) => ProfileViewModel(),
-       ),
-        // nanti nambah ViewModel lain di sini
+        ),
+        ChangeNotifierProvider<SplashViewModel>(
+          create: (_) => SplashViewModel(),
+        ),
       ],
       child: const MaterialApp(
         debugShowCheckedModeBanner: false,

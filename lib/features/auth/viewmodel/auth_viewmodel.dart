@@ -3,22 +3,41 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../repository/user_repository.dart';
 
 class AuthViewModel extends ChangeNotifier {
+  // =====================
+  // CONTROLLERS
+  // =====================
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
+  // =====================
+  // SERVICES
+  // =====================
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final UserRepository _userRepository = UserRepository();
 
+  // =====================
+  // STATE
+  // =====================
   bool isLoading = false;
   bool obscurePassword = true;
   bool rememberMe = true;
 
+  // Info user
   String? fullName;
   String? nim;
 
-  // =========================
+  // Redirect tab setelah login
+  int? redirectTabIndex;
+
+  // =====================
+  // GETTERS
+  // =====================
+  User? get currentUser => _auth.currentUser;
+  bool get isLoggedIn => currentUser != null;
+
+  // =====================
   // UI STATE
-  // =========================
+  // =====================
   void togglePassword() {
     obscurePassword = !obscurePassword;
     notifyListeners();
@@ -29,12 +48,32 @@ class AuthViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // =========================
-  // AUTH
-  // =========================
-  Future<String?> login() async {
-    isLoading = true;
+  void _setLoading(bool value) {
+    isLoading = value;
     notifyListeners();
+  }
+
+  void _clearUserState() {
+    fullName = null;
+    nim = null;
+  }
+
+  // =====================
+  // REDIRECT HANDLER
+  // =====================
+  void setRedirectTab(int index) {
+    redirectTabIndex = index;
+  }
+
+  void clearRedirect() {
+    redirectTabIndex = null;
+  }
+
+  // =====================
+  // AUTH: LOGIN
+  // =====================
+  Future<String?> login() async {
+    _setLoading(true);
 
     try {
       await _auth.signInWithEmailAndPassword(
@@ -47,19 +86,20 @@ class AuthViewModel extends ChangeNotifier {
     } on FirebaseAuthException catch (e) {
       return e.message;
     } finally {
-      isLoading = false;
-      notifyListeners();
+      _setLoading(false);
     }
   }
 
+  // =====================
+  // AUTH: REGISTER
+  // =====================
   Future<String?> registerWithProfile({
     required String email,
     required String password,
     required String fullName,
     required String nim,
   }) async {
-    isLoading = true;
-    notifyListeners();
+    _setLoading(true);
 
     try {
       final result = await _auth.createUserWithEmailAndPassword(
@@ -68,13 +108,15 @@ class AuthViewModel extends ChangeNotifier {
       );
 
       final user = result.user;
-      if (user == null) return 'User gagal dibuat';
+      if (user == null) {
+        return 'User gagal dibuat';
+      }
 
       await _userRepository.saveUser(
         uid: user.uid,
-        email: email,
-        fullName: fullName,
-        nim: nim,
+        email: email.trim(),
+        fullName: fullName.trim(),
+        nim: nim.trim(),
       );
 
       this.fullName = fullName;
@@ -84,60 +126,67 @@ class AuthViewModel extends ChangeNotifier {
     } on FirebaseAuthException catch (e) {
       return e.message;
     } finally {
-      isLoading = false;
-      notifyListeners();
+      _setLoading(false);
     }
   }
 
+  // =====================
+  // LOAD USER PROFILE
+  // =====================
   Future<void> loadUserProfile() async {
     final user = _auth.currentUser;
     if (user == null) return;
 
-    final data = await _userRepository.getUser(user.uid);
-    if (data == null) return;
+    try {
+      final data = await _userRepository.getUser(user.uid);
+      if (data == null) return;
 
-    fullName = data['fullName'];
-    nim = data['nim'];
-    notifyListeners();
+      fullName = data['fullName'];
+      nim = data['nim'];
+      notifyListeners();
+    } catch (_) {}
   }
 
+  // =====================
+  // LOGOUT
+  // =====================
   Future<void> logout() async {
     await _auth.signOut();
-    fullName = null;
-    nim = null;
+    _clearUserState();
     notifyListeners();
   }
 
+  // =====================
+  // INIT AUTH
+  // =====================
   Future<void> initAuth() async {
-  final user = _auth.currentUser;
-  if (user != null) {
-    await loadUserProfile();
+    final user = _auth.currentUser;
+    if (user != null) {
+      await loadUserProfile();
     }
-  } 
-
-  Future<String?> sendResetPasswordEmail(String email) async {
-  isLoading = true;
-  notifyListeners();
-
-  try {
-    await _auth.sendPasswordResetEmail(
-      email: email.trim(),
-    );
-    return null;
-  } on FirebaseAuthException catch (e) {
-    return e.message;
-  } finally {
-    isLoading = false;
-    notifyListeners();
   }
-}
 
-  // =========================
-  // GETTER
-  // =========================
-  User? get currentUser => _auth.currentUser;
-  bool get isLoggedIn => currentUser != null;
+  // =====================
+  // RESET PASSWORD
+  // =====================
+  Future<String?> sendResetPasswordEmail(String email) async {
+    _setLoading(true);
 
+    try {
+      await _auth.sendPasswordResetEmail(
+        email: email.trim(),
+      );
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return e.message;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  // =====================
+  // DISPOSE
+  // =====================
   @override
   void dispose() {
     emailController.dispose();

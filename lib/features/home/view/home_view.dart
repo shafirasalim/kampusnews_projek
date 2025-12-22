@@ -1,4 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../../news/model/news.dart';
+import '../../news/view/news_detail_view.dart';
+import '../../saved/repository/saved_news_repository.dart';
+import '../../auth/view/login_view.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
@@ -23,74 +30,69 @@ class HomeView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeadline(),
+            _buildHeadline(context),
             const SizedBox(height: 16),
             _buildCategory(),
             const SizedBox(height: 16),
-            _buildNewsList(),
+            _buildNewsList(context),
           ],
         ),
       ),
-
     );
   }
 
-  Widget _buildHeadline() {
+  // =========================
+  // HEADLINE
+  // =========================
+  Widget _buildHeadline(BuildContext context) {
+    final headlineNews = News(
+      id: 'headline-1',
+      title: 'Mahasiswa UGM Kembangkan E-Voting',
+      category: 'Kampus',
+      imageUrl:
+          'https://images.unsplash.com/photo-1523050854058-8df90110c9f1',
+      content: 'Mahasiswa UGM mengembangkan sistem E-Voting.',
+      source: 'Kompas',
+      publishedAt: Timestamp.now(),
+    );
+
     return Padding(
       padding: const EdgeInsets.all(16),
-      child: Stack(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.network(
-              'https://images.unsplash.com/photo-1523050854058-8df90110c9f1',
-              height: 180,
-              width: double.infinity,
-              fit: BoxFit.cover,
+      child: GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => NewsDetailView(news: headlineNews),
             ),
+          );
+        },
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.network(
+            headlineNews.imageUrl,
+            height: 180,
+            width: double.infinity,
+            fit: BoxFit.cover,
           ),
-          Positioned(
-            bottom: 16,
-            left: 16,
-            right: 16,
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.6),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Mahasiswa UGM Kembangkan E-Voting',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'E-Voting untuk Pemilu Raya',
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
+  // =========================
+  // CATEGORY
+  // =========================
   Widget _buildCategory() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: const [
-          Text('Berita Kampus', style: TextStyle(fontWeight: FontWeight.bold)),
+        children: [
+          Text(
+            'Berita Kampus',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           Text('Akademik', style: TextStyle(color: Colors.grey)),
           Text('Teknologi', style: TextStyle(color: Colors.grey)),
         ],
@@ -98,50 +100,112 @@ class HomeView extends StatelessWidget {
     );
   }
 
-  Widget _buildNewsList() {
-    final news = [
-      {
-        'title': 'UGM Gelar Wisuda Tahun 2024',
-        'source': 'NewsEdu',
-        'time': '5 jam lalu',
-      },
-      {
-        'title': 'Video. Inovasi Robotika dalam Pembelajaran',
-        'source': 'KompasU',
-        'time': '5 hari lalu',
-      },
-      {
-        'title': 'UI Buka Program Beasiswa 2024',
-        'source': 'KampusNews',
-        'time': '1 hari lalu',
-      },
+  // =========================
+  // NEWS LIST + BOOKMARK
+  // =========================
+  Widget _buildNewsList(BuildContext context) {
+    final savedRepo = SavedNewsRepository();
+    final user = FirebaseAuth.instance.currentUser;
+
+    final List<News> newsList = [
+      News(
+        id: '1',
+        title: 'UGM Gelar Wisuda Tahun 2024',
+        category: 'Kampus',
+        imageUrl:
+            'https://images.unsplash.com/photo-1523050854058-8df90110c9f1',
+        content: 'UGM menggelar wisuda tahun 2024.',
+        source: 'NewsEdu',
+        publishedAt: Timestamp.now(),
+      ),
+      News(
+        id: '2',
+        title: 'Inovasi Robotika dalam Pembelajaran',
+        category: 'Teknologi',
+        imageUrl:
+            'https://images.unsplash.com/photo-1581092334651-ddf26d9b9f37',
+        content: 'Robotika mulai diterapkan di dunia pendidikan.',
+        source: 'KompasU',
+        publishedAt: Timestamp.now(),
+      ),
     ];
 
     return ListView.builder(
-      itemCount: news.length,
+      itemCount: newsList.length,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemBuilder: (context, index) {
-        final item = news[index];
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Card(
-            child: ListTile(
-              leading: Container(
+        final news = newsList[index];
+
+        return Card(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: ListTile(
+            leading: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                news.imageUrl,
                 width: 60,
                 height: 60,
-                color: Colors.grey.shade300,
-                child: const Icon(Icons.image),
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) =>
+                    const Icon(Icons.image),
               ),
-              title: Text(
-                item['title']!,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle: Text(
-                'Sumber. ${item['source']} • ${item['time']}',
-              ),
-              onTap: () {},
             ),
+            title: Text(
+              news.title,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: Text('${news.source} • ${news.category}'),
+
+            trailing: StreamBuilder<bool>(
+              stream: user == null
+                  ? Stream<bool>.value(false)
+                  : savedRepo.isSavedStream(news.id),
+              builder: (context, snapshot) {
+                final isSaved = snapshot.data ?? false;
+
+                return IconButton(
+                  icon: Icon(
+                    isSaved
+                        ? Icons.bookmark
+                        : Icons.bookmark_border,
+                    color: isSaved ? Colors.blue : Colors.grey,
+                  ),
+                  onPressed: () async {
+                    if (user == null) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => LoginView(),
+                        ),
+                      );
+                      return;
+                    }
+
+                    if (isSaved) {
+                      await savedRepo.removeNews(news.id);
+                    } else {
+                      await savedRepo.saveNews(
+                        newsId: news.id,
+                        title: news.title,
+                        category: news.category,
+                        thumbnail: news.imageUrl,
+                        content: news.content,
+                      );
+                    }
+                  },
+                );
+              },
+            ),
+
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => NewsDetailView(news: news),
+                ),
+              );
+            },
           ),
         );
       },
