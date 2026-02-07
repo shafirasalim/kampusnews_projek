@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../auth/view/login_view.dart';
+import 'package:provider/provider.dart';
+
 import '../viewmodel/splash_viewmodel.dart';
+import '../../../core/navigation/main_navigation.dart';
 
 class SplashView extends StatefulWidget {
   const SplashView({super.key});
@@ -10,27 +12,44 @@ class SplashView extends StatefulWidget {
 }
 
 class _SplashViewState extends State<SplashView> {
-  final vm = SplashViewModel();
-
   @override
   void initState() {
     super.initState();
-    vm.wait().then((_) {
+
+    Future.microtask(() async {
+      final splashVm = context.read<SplashViewModel>();
+
+      await splashVm.wait();
+
+      if (!mounted) return;
+
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const LoginView()),
+        MaterialPageRoute(
+          builder: (_) => const MainNavigationView(),
+        ),
       );
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    final vm = context.watch<SplashViewModel>();
+
+    return Scaffold(
       backgroundColor: Colors.white,
       body: Center(
-        child: Image(
-          image: AssetImage('assets/images/logotubes.png'),
-          width: 220,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Image(
+              image: AssetImage('assets/images/logotubes.png'),
+              width: 220,
+            ),
+            const SizedBox(height: 24),
+            if (vm.isLoading)
+              const CircularProgressIndicator(),
+          ],
         ),
       ),
     );

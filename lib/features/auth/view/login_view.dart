@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../viewmodel/auth_viewmodel.dart';
+import 'forgot_password_view.dart';
 
 class LoginView extends StatelessWidget {
   const LoginView({super.key});
@@ -42,6 +44,7 @@ class LoginView extends StatelessWidget {
               _label('Email'),
               TextField(
                 controller: vm.emailController,
+                keyboardType: TextInputType.emailAddress,
                 decoration: _inputDecoration('Enter your email'),
               ),
 
@@ -63,13 +66,36 @@ class LoginView extends StatelessWidget {
                 ),
               ),
 
+              Align(
+                alignment: Alignment.centerRight,
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ForgotPasswordView(),
+                      ),
+                    );
+                  },
+                  child: const Text(
+                    'Forgot Password?',
+                    style: TextStyle(
+                      color: Colors.blue,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ),
+
               const SizedBox(height: 12),
 
               Row(
                 children: [
                   Checkbox(
                     value: vm.rememberMe,
-                    onChanged: (val) => vm.toggleRemember(val!),
+                    onChanged: (val) {
+                      if (val != null) vm.toggleRemember(val);
+                    },
                   ),
                   const Text('Remember me'),
                 ],
@@ -83,10 +109,27 @@ class LoginView extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: vm.isLoading
                       ? null
-                      : () => vm.login(context),
+                      : () async {
+                          final error = await vm.login();
+
+                          if (!context.mounted) return;
+
+                          if (error == null) {
+                            Navigator.pop(context);
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(error)),
+                            );
+                          }
+                        },
                   child: vm.isLoading
-                      ? const CircularProgressIndicator(
-                          color: Colors.white,
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Text('Login'),
                 ),
@@ -98,20 +141,26 @@ class LoginView extends StatelessWidget {
     );
   }
 
-  static Widget _label(String text) {
+  Widget _label(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
-      child: Text(text,
-          style: const TextStyle(fontWeight: FontWeight.w500)),
+      child: Text(
+        text,
+        style: const TextStyle(fontWeight: FontWeight.w500),
+      ),
     );
   }
 
-  static InputDecoration _inputDecoration(String hint) {
+  InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+      ),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 14,
+      ),
     );
   }
 }

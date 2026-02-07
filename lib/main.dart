@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 
 import 'firebase_options.dart';
 import 'features/splash/view/splash_view.dart';
+import 'features/splash/viewmodel/splash_viewmodel.dart';
 import 'features/auth/viewmodel/auth_viewmodel.dart';
+import 'features/profile/viewmodel/profile_viewmodel.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,14 +24,19 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(
-          create: (_) => AuthViewModel(),
+        ChangeNotifierProvider<AuthViewModel>(
+          create: (_) => AuthViewModel()..initAuth(),
         ),
-        // nanti nambah ViewModel lain di sini
+        ChangeNotifierProvider<ProfileViewModel>(
+          create: (_) => ProfileViewModel(),
+        ),
+        ChangeNotifierProvider<SplashViewModel>(
+          create: (_) => SplashViewModel(),
+        ),
       ],
       child: const MaterialApp(
         debugShowCheckedModeBanner: false,
-        home: SplashView(), // ⬅️ TETAP SPLASH
+        home: SplashView(),
       ),
     );
   }
